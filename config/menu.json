@@ -19,7 +19,7 @@
     "image": "assets/images/natural-contact.jpg",
     "imagePosition": "center",
     "maskOpacity": 0.3,
-    "description": "Kết nối qua GitHub",
+    "description": "Điện thoại, Gmail và GitHub",
     "action": {
       "type": "popup",
       "content": "content/contact.html"
