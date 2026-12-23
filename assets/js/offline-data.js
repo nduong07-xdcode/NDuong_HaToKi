@@ -71,7 +71,7 @@
       "image": "assets/images/natural-skills.jpg",
       "imagePosition": "center",
       "maskOpacity": 0.3,
-      "description": "The tools behind the craft",
+      "description": "Các công cụ mình sử dụng",
       "action": {
         "type": "popup",
         "content": "content/skills.html"
