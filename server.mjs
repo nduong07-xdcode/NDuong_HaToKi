@@ -17,9 +17,10 @@ if (process.argv[2] === '--setup') {
   process.exit();
 }
 
-const host = process.env.HOST || '127.0.0.1';
+const renderUrl = process.env.RENDER_EXTERNAL_URL;
+const host = process.env.HOST || (renderUrl ? '0.0.0.0' : '127.0.0.1');
 const port = Number(process.env.PORT || 8080);
-const origin = new URL(process.env.PUBLIC_ORIGIN || 'http://127.0.0.1:' + port).origin;
+const origin = new URL(process.env.PUBLIC_ORIGIN || renderUrl || 'http://127.0.0.1:' + port).origin;
 const username = process.env.ADMIN_USER || 'admin';
 const password = process.env.ADMIN_PASSWORD || '';
 if (password && password.length < 16) throw new Error('ADMIN_PASSWORD phải có ít nhất 16 ký tự.');
