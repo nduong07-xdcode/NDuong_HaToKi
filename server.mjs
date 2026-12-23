@@ -28,6 +28,15 @@ const secure = origin.startsWith('https:') ? '; Secure' : '';
 const dataDir = resolve(process.env.DATA_DIR || resolve(root, '.data'));
 const dataFile = resolve(dataDir, 'portfolio.json');
 const initial = readFileSync(resolve(root, 'config/portfolio.json'), 'utf8');
+const databaseUrl = process.env.SUPABASE_URL;
+const databaseKey = process.env.SUPABASE_SECRET_KEY;
+if (Boolean(databaseUrl) !== Boolean(databaseKey)) {
+  throw new Error('Cần cấu hình cả SUPABASE_URL và SUPABASE_SECRET_KEY.');
+}
+const portfolioTable = databaseUrl ? new URL('/rest/v1/site_portfolio', databaseUrl) : null;
+if (portfolioTable && portfolioTable.protocol !== 'https:') {
+  throw new Error('SUPABASE_URL phải dùng HTTPS.');
+}
 const sessions = new Map();
 const sessionDuration = 8 * 60 * 60 * 1000;
 let failedLogins = 0;
@@ -94,6 +103,45 @@ function setSessionCookie(res, token, maxAge) {
   res.setHeader('Set-Cookie', 'portfolio_session=' + token + '; Path=/; HttpOnly; SameSite=Strict; Max-Age=' + maxAge + secure);
 }
 
+async function databaseRequest(query, method, payload) {
+  const url = new URL(portfolioTable);
+  url.search = query;
+  const headers = { apikey: databaseKey };
+  if (databaseKey.startsWith('eyJ')) headers.Authorization = 'Bearer ' + databaseKey;
+  if (payload) {
+    headers['Content-Type'] = 'application/json';
+    headers.Prefer = 'resolution=merge-duplicates,return=minimal';
+  }
+  const response = await fetch(url, {
+    method,
+    headers,
+    body: payload ? JSON.stringify(payload) : undefined,
+    signal: AbortSignal.timeout(10_000),
+  });
+  if (!response.ok) throw new Error('Kho dữ liệu trả về HTTP ' + response.status);
+  return response;
+}
+
+async function loadPortfolio() {
+  if (portfolioTable) {
+    const response = await databaseRequest('id=eq.1&select=content', 'GET');
+    const [row] = await response.json();
+    return row ? JSON.stringify(row.content) : initial;
+  }
+  return existsSync(dataFile) ? readFileSync(dataFile) : initial;
+}
+
+async function savePortfolio(portfolio) {
+  if (portfolioTable) {
+    await databaseRequest('on_conflict=id', 'POST', { id: 1, content: portfolio });
+    return;
+  }
+  mkdirSync(dataDir, { recursive: true });
+  const temporary = resolve(dataDir, randomUUID() + '.tmp');
+  writeFileSync(temporary, JSON.stringify(portfolio, null, 2) + '\n', { flag: 'wx' });
+  renameSync(temporary, dataFile);
+}
+
 async function handle(req, res) {
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
@@ -139,6 +187,9 @@ async function handle(req, res) {
     }
     if (path === '/api/portfolio' && method === 'PUT') {
       if (!authenticated) return reply(res, 401, { error: 'Vui lòng đăng nhập lại.' });
+      if (renderUrl && !portfolioTable && !process.env.DATA_DIR) {
+        return reply(res, 503, { error: 'Máy chủ chưa kết nối kho lưu trữ lâu dài.' });
+      }
       const form = await readJSON(req);
       let portfolio;
       try {
@@ -146,10 +197,7 @@ async function handle(req, res) {
       } catch {
         return reply(res, 400, { error: 'Kiểm tra các trường bắt buộc và URL http hoặc https.' });
       }
-      mkdirSync(dataDir, { recursive: true });
-      const temporary = resolve(dataDir, randomUUID() + '.tmp');
-      writeFileSync(temporary, JSON.stringify(portfolio, null, 2) + '\n', { flag: 'wx' });
-      renameSync(temporary, dataFile);
+      await savePortfolio(portfolio);
       return reply(res, 200, portfolio);
     }
     return reply(res, 404, { error: 'Không tìm thấy yêu cầu.' });
@@ -157,7 +205,7 @@ async function handle(req, res) {
 
   if (method !== 'GET' && method !== 'HEAD') return reply(res, 405, { error: 'Phương thức không hợp lệ.' });
   if (path === '/config/portfolio.json') {
-    const body = existsSync(dataFile) ? readFileSync(dataFile) : initial;
+    const body = await loadPortfolio();
     res.writeHead(200, { 'Content-Type': types['.json'], 'Cache-Control': 'no-store' });
     return res.end(method === 'HEAD' ? undefined : body);
   }

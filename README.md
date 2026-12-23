@@ -26,3 +26,5 @@ GitHub lưu mã nguồn. Giao diện công khai có thể mở trực tiếp qua
 Trong project `Nduong-Hatoki`, Web Service dùng runtime Node và nhánh `main`. Build Command là `node --check server.mjs` và Start Command là `node server.mjs`. Render cung cấp `PORT` và `RENDER_EXTERNAL_URL`. Với tên miền riêng, đặt thêm `PUBLIC_ORIGIN` bằng địa chỉ HTTPS của tên miền đó.
 
 Khi dùng ổ đĩa Render, gắn ổ đĩa vào `/var/data` và đặt `DATA_DIR=/var/data`. Đặt `ADMIN_PASSWORD` trong Environment Variables của dịch vụ. Render Free không hỗ trợ gắn ổ đĩa. Dữ liệu ghi vào filesystem mặc định của gói Free có thể mất sau khi dịch vụ khởi động lại.
+
+Với Render Free, chạy migration `supabase/portfolio.sql` trong SQL Editor của một project Supabase dành riêng cho trang. Đặt `SUPABASE_URL` và `SUPABASE_SECRET_KEY` trong Environment Variables của Render. Máy chủ lưu hồ sơ và bốn dự án vào Supabase. Project Supabase Free có thể tạm dừng sau thời gian ít hoạt động và cần được mở lại từ dashboard khi đó.
