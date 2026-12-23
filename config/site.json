@@ -1,0 +1,38 @@
+{
+  "title": "NDuong · Dự án cá nhân",
+  "description": "Hồ sơ dự án cá nhân của NDuong.",
+  "name": "NDuong",
+  "avatar": "img/nd.jpg",
+  "avatarAlt": "Ảnh NDuong",
+  "callToAction": "KHÁM PHÁ",
+  "colors": {
+    "page": "#171314",
+    "surface": "#241c1d",
+    "ink": "#f2e8e1",
+    "muted": "#bdaaa3",
+    "accent": "#c77868",
+    "line": "#493232"
+  },
+  "animation": {
+    "orbitSeconds": 60,
+    "openingSeconds": 1,
+    "previewReturnMs": 1000,
+    "previewCrossfadeSeconds": 0.7,
+    "waveMs": 4000
+  },
+  "popup": {
+    "maxWidth": 800,
+    "maxHeight": 760
+  },
+  "backgroundWords": [
+    "PYTHON / FASTAPI",
+    "SCIKIT-LEARN",
+    "SUPPORT VECTOR MACHINE",
+    "RANDOM FOREST",
+    "DATA VISUALIZATION",
+    "PM2.5 FORECAST",
+    "MOVIELENS",
+    "GIT / GITHUB",
+    "HTML / CSS"
+  ]
+}

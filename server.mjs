@@ -1,0 +1,179 @@
+import { createServer } from 'node:http';
+import { randomBytes, randomUUID, createHash, timingSafeEqual } from 'node:crypto';
+import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { resolve, extname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = fileURLToPath(new URL('.', import.meta.url));
+const envFile = resolve(root, '.env');
+if (process.argv[2] === '--setup') {
+  if (existsSync(envFile)) {
+    console.log('Đã có .env. Mở tệp này để xem hoặc đổi cấu hình admin.');
+  } else {
+    const password = randomBytes(24).toString('base64url');
+    writeFileSync(envFile, 'ADMIN_USER=admin\nADMIN_PASSWORD=' + password + '\n', { flag: 'wx', mode: 0o600 });
+    console.log('Đã tạo mật khẩu cho tài khoản admin trong .env.');
+  }
+  process.exit();
+}
+
+const host = process.env.HOST || '127.0.0.1';
+const port = Number(process.env.PORT || 8080);
+const origin = new URL(process.env.PUBLIC_ORIGIN || 'http://127.0.0.1:' + port).origin;
+const username = process.env.ADMIN_USER || 'admin';
+const password = process.env.ADMIN_PASSWORD || '';
+if (password && password.length < 16) throw new Error('ADMIN_PASSWORD phải có ít nhất 16 ký tự.');
+const secure = origin.startsWith('https:') ? '; Secure' : '';
+const dataDir = resolve(process.env.DATA_DIR || resolve(root, '.data'));
+const dataFile = resolve(dataDir, 'portfolio.json');
+const initial = readFileSync(resolve(root, 'config/portfolio.json'), 'utf8');
+const sessions = new Map();
+const sessionDuration = 8 * 60 * 60 * 1000;
+let failedLogins = 0;
+let retryAt = 0;
+
+const types = {
+  '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8',
+  '.jpg': 'image/jpeg', '.png': 'image/png', '.svg': 'image/svg+xml', '.ttf': 'font/ttf',
+};
+const publicPath = /^(?:\/(?:index|admin)\.html|\/(?:assets|content|config|img)\/(?:[\w-]+\/)*[\w-]+\.[a-z]+)$/;
+const digest = (value) => createHash('sha256').update(value).digest();
+const passwordDigest = digest(password);
+
+function reply(res, status, body) {
+  res.writeHead(status, { 'Content-Type': types['.json'], 'Cache-Control': 'no-store' });
+  res.end(JSON.stringify(body));
+}
+
+async function readJSON(req) {
+  if (req.headers['content-type'] !== 'application/json') return null;
+  const chunks = [];
+  let length = 0;
+  for await (const chunk of req) {
+    length += chunk.length;
+    if (length > 24 * 1024) return null;
+    chunks.push(chunk);
+  }
+  try {
+    return JSON.parse(Buffer.concat(chunks).toString('utf8'));
+  } catch {
+    return null;
+  }
+}
+
+function cleanText(value, limit) {
+  if (typeof value !== 'string' || !value.trim() || value.length > limit) throw new Error();
+  return value.trim();
+}
+
+function cleanLink(value, optional) {
+  if (optional && value === '') return '';
+  const url = new URL(cleanText(value, 500));
+  if (!['https:', 'http:'].includes(url.protocol) || url.username || url.password) throw new Error();
+  return url.href;
+}
+
+function cleanPortfolio(form) {
+  if (!Array.isArray(form?.projects) || form.projects.length !== 4) throw new Error();
+  return {
+    name: cleanText(form.name, 80),
+    bio: cleanText(form.bio, 1200),
+    projects: form.projects.map((project) => ({
+      title: cleanText(project.title, 100),
+      category: cleanText(project.category, 50),
+      description: cleanText(project.description, 600),
+      repo: cleanLink(project.repo, false),
+      demo: cleanLink(project.demo, true),
+    })),
+  };
+}
+
+function setSessionCookie(res, token, maxAge) {
+  res.setHeader('Set-Cookie', 'portfolio_session=' + token + '; Path=/; HttpOnly; SameSite=Strict; Max-Age=' + maxAge + secure);
+}
+
+async function handle(req, res) {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  res.setHeader('Content-Security-Policy', "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'");
+  const path = req.url.split('?')[0];
+  const method = req.method;
+
+  if (path.startsWith('/api/')) {
+    if (method !== 'GET' && req.headers.origin !== origin) return reply(res, 403, { error: 'Nguồn yêu cầu không hợp lệ.' });
+    const token = (req.headers.cookie || '').match(/(?:^|;\s*)portfolio_session=([0-9a-f]{64})(?:;|$)/)?.[1];
+    const now = Date.now();
+    const authenticated = (sessions.get(token) || 0) > now;
+
+    if (path === '/api/session' && method === 'GET') return reply(res, 200, { authenticated });
+    if (path === '/api/login' && method === 'POST') {
+      if (!password) return reply(res, 503, { error: 'Máy chủ chưa cấu hình tài khoản admin.' });
+      const credentials = await readJSON(req);
+      if (Date.now() >= retryAt) {
+        retryAt = Date.now() + 60_000;
+        failedLogins = 0;
+      }
+      if (failedLogins >= 5) return reply(res, 429, { error: 'Quá nhiều lần thử. Vui lòng đợi một phút.' });
+      if (typeof credentials?.password !== 'string' ||
+          credentials.username !== username ||
+          !timingSafeEqual(digest(credentials.password), passwordDigest)) {
+        failedLogins++;
+        return reply(res, 401, { error: 'Tên đăng nhập hoặc mật khẩu không đúng.' });
+      }
+      sessions.delete(token);
+      for (const [id, expiry] of sessions) {
+        if (expiry <= Date.now()) sessions.delete(id);
+      }
+      if (sessions.size >= 32) sessions.delete(sessions.keys().next().value);
+      const newToken = randomBytes(32).toString('hex');
+      sessions.set(newToken, Date.now() + sessionDuration);
+      setSessionCookie(res, newToken, sessionDuration / 1000);
+      return reply(res, 200, { authenticated: true });
+    }
+    if (path === '/api/logout' && method === 'POST') {
+      sessions.delete(token);
+      setSessionCookie(res, '', 0);
+      return reply(res, 200, { authenticated: false });
+    }
+    if (path === '/api/portfolio' && method === 'PUT') {
+      if (!authenticated) return reply(res, 401, { error: 'Vui lòng đăng nhập lại.' });
+      const form = await readJSON(req);
+      let portfolio;
+      try {
+        portfolio = cleanPortfolio(form);
+      } catch {
+        return reply(res, 400, { error: 'Kiểm tra các trường bắt buộc và URL http hoặc https.' });
+      }
+      mkdirSync(dataDir, { recursive: true });
+      const temporary = resolve(dataDir, randomUUID() + '.tmp');
+      writeFileSync(temporary, JSON.stringify(portfolio, null, 2) + '\n', { flag: 'wx' });
+      renameSync(temporary, dataFile);
+      return reply(res, 200, portfolio);
+    }
+    return reply(res, 404, { error: 'Không tìm thấy yêu cầu.' });
+  }
+
+  if (method !== 'GET' && method !== 'HEAD') return reply(res, 405, { error: 'Phương thức không hợp lệ.' });
+  if (path === '/config/portfolio.json') {
+    const body = existsSync(dataFile) ? readFileSync(dataFile) : initial;
+    res.writeHead(200, { 'Content-Type': types['.json'], 'Cache-Control': 'no-store' });
+    return res.end(method === 'HEAD' ? undefined : body);
+  }
+  const file = path === '/' ? '/index.html' : path;
+  if (!publicPath.test(file) || !types[extname(file)]) return reply(res, 404, { error: 'Không tìm thấy trang.' });
+  const absolute = resolve(root, '.' + file);
+  if (!existsSync(absolute)) return reply(res, 404, { error: 'Không tìm thấy tệp.' });
+  const headers = { 'Content-Type': types[extname(file)], 'Cache-Control': 'no-cache' };
+  const body = method === 'HEAD' ? undefined : readFileSync(absolute);
+  res.writeHead(200, headers);
+  res.end(body);
+}
+
+createServer((req, res) => {
+  handle(req, res).catch((error) => {
+    console.error(error);
+    if (res.headersSent) return res.destroy();
+    reply(res, 500, { error: 'Máy chủ gặp lỗi khi xử lý yêu cầu.' });
+  });
+}).listen(port, host, () => console.log('NDuong · ' + origin));

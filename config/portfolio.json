@@ -1,0 +1,34 @@
+{
+  "name": "NDuong",
+  "bio": "Hồ sơ dự án cá nhân của NDuong, gồm các ứng dụng học máy về phân loại dữ liệu, dự báo chất lượng không khí và gợi ý phim.",
+  "projects": [
+    {
+      "title": "Iris SVM",
+      "category": "Phân loại",
+      "description": "Phân loại ba loài hoa Iris bằng SVM từ bốn số đo của đài hoa và cánh hoa.",
+      "repo": "https://github.com/nduong07-xdcode/ND-SVM-V2",
+      "demo": ""
+    },
+    {
+      "title": "Breast Cancer SVM Studio",
+      "category": "Phân loại",
+      "description": "So sánh các kernel RBF, Linear và Polynomial trên bộ dữ liệu Breast Cancer Wisconsin.",
+      "repo": "https://github.com/nduong07-xdcode/HMNC_DA2_SVM",
+      "demo": ""
+    },
+    {
+      "title": "Khí Quyển",
+      "category": "Dự báo",
+      "description": "Dự báo PM2.5 sau một giờ cho 12 trạm quan trắc tại Bắc Kinh bằng Random Forest, Voting và Stacking.",
+      "repo": "https://github.com/nduong07-xdcode/HMNC_DA3_RT",
+      "demo": "https://hmnc-da3-rt-api.onrender.com"
+    },
+    {
+      "title": "MovieMatch",
+      "category": "Gợi ý",
+      "description": "Khám phá và lưu phim yêu thích, nhận gợi ý từ dữ liệu MovieLens theo mô hình tương đồng.",
+      "repo": "https://github.com/nduong07-xdcode/HMNC_DA4",
+      "demo": ""
+    }
+  ]
+}

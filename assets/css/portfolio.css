@@ -1,0 +1,80 @@
+[hidden] { display: none !important; }
+
+.portfolio-header,
+.admin-header {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 1rem clamp(1rem, 4vw, 3rem);
+  font-family: 'Oxanium', system-ui, sans-serif;
+}
+.portfolio-header {
+  position: fixed;
+  inset: 0 0 auto;
+  background: linear-gradient(var(--page), transparent);
+}
+.portfolio-header h1 {
+  margin: 0;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+  font-size: clamp(1rem, 3vw, 1.4rem);
+}
+.portfolio-header nav, .project-links { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.portfolio-button {
+  display: inline-block;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  padding: 0.55rem 0.8rem;
+  font: inherit;
+  cursor: pointer;
+  text-decoration: none;
+}
+.portfolio-button:hover { border-color: var(--accent); }
+.portfolio-button:disabled { opacity: 0.55; cursor: wait; }
+
+.managed-project {
+  display: flex;
+  flex-direction: column;
+  min-height: 14rem;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 1rem;
+  overflow-wrap: anywhere;
+  background: #ffffff06;
+}
+.managed-project .project-number { margin: 0 0 0.5rem !important; }
+.managed-project h2 { font-weight: 600; }
+.project-links { margin-top: auto; padding-top: 0.75rem; font-size: 0.8rem; }
+[data-profile-bio] { white-space: pre-wrap; overflow-wrap: anywhere; }
+
+.admin-page { color: var(--ink); font: 1rem/1.55 system-ui, sans-serif; }
+.admin-page .admin-main { display: block; min-height: 0; margin: 1rem auto 3rem; width: min(100% - 2rem, 48rem); }
+.admin-main h1 { font-family: 'Oxanium', system-ui, sans-serif; }
+.admin-main form { display: grid; gap: 1rem; }
+.admin-main form > button { justify-self: start; }
+.admin-main label { display: grid; gap: 0.35rem; }
+.admin-main input, .admin-main textarea {
+  width: 100%;
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: var(--surface);
+  font: inherit;
+  padding: 0.55rem;
+}
+.admin-main fieldset {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0 0 1rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 1rem;
+}
+.admin-main legend { color: var(--accent); }
+#admin-status { color: #e7a493; }
+#admin-status:empty { display: none; }

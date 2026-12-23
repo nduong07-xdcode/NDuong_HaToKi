@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Quản trị · NDuong</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="assets/css/styles.css">
+  <link rel="stylesheet" href="assets/css/portfolio.css">
+  <script defer src="assets/js/admin.js"></script>
+</head>
+<body class="admin-page">
+  <header class="admin-header">
+    <a class="portfolio-button" href="./">← Trang chủ</a>
+    <button class="portfolio-button" id="logout" type="button" hidden>Đăng xuất</button>
+  </header>
+  <main class="admin-main">
+    <h1>Quản trị hồ sơ</h1>
+    <p id="admin-status" role="status">Đang tải…</p>
+    <form id="login" hidden>
+      <label>Tên đăng nhập <input name="username" autocomplete="username" required maxlength="80"></label>
+      <label>Mật khẩu <input name="password" type="password" autocomplete="current-password" required maxlength="256"></label>
+      <button class="portfolio-button" type="submit">Đăng nhập</button>
+    </form>
+    <form id="editor" hidden>
+      <label>Tên hiển thị <input name="name" required maxlength="80"></label>
+      <label>Giới thiệu <textarea name="bio" rows="4" required maxlength="1200"></textarea></label>
+      <div id="project-fields"></div>
+      <button class="portfolio-button" type="submit">Lưu thay đổi</button>
+    </form>
+  </main>
+</body>
+</html>

@@ -1,0 +1,80 @@
+[
+  {
+    "id": "about",
+    "label": "About me",
+    "title": "About me",
+    "image": "img/nd.jpg",
+    "imagePosition": "50% 35%",
+    "maskOpacity": 0.25,
+    "description": "Giới thiệu",
+    "action": {
+      "type": "popup",
+      "content": "content/about.html"
+    }
+  },
+  {
+    "id": "contact",
+    "label": "Contact",
+    "title": "Liên hệ",
+    "image": "assets/images/natural-contact.jpg",
+    "imagePosition": "center",
+    "maskOpacity": 0.3,
+    "description": "Kết nối qua GitHub",
+    "action": {
+      "type": "popup",
+      "content": "content/contact.html"
+    }
+  },
+  {
+    "id": "skills",
+    "label": "Skills",
+    "title": "Skills & craft",
+    "image": "assets/images/natural-skills.jpg",
+    "imagePosition": "center",
+    "maskOpacity": 0.3,
+    "description": "The tools behind the craft",
+    "action": {
+      "type": "popup",
+      "content": "content/skills.html"
+    }
+  },
+  {
+    "id": "gallery",
+    "label": "Gallery",
+    "title": "Through my lens",
+    "image": "assets/images/natural-gallery.jpg",
+    "imagePosition": "center",
+    "maskOpacity": 0.18,
+    "description": "Moments worth keeping",
+    "action": {
+      "type": "popup",
+      "content": "content/gallery.html"
+    }
+  },
+  {
+    "id": "projects",
+    "label": "Projects",
+    "title": "Dự án cá nhân",
+    "image": "assets/images/natural-projects.jpg",
+    "imagePosition": "center",
+    "maskOpacity": 0.3,
+    "description": "Ứng dụng học máy",
+    "action": {
+      "type": "popup",
+      "content": "content/projects.html"
+    }
+  },
+  {
+    "id": "more",
+    "label": "More",
+    "title": "Beyond the code",
+    "image": "assets/images/natural-more.jpg",
+    "imagePosition": "center",
+    "maskOpacity": 0.26,
+    "description": "More to discover",
+    "action": {
+      "type": "popup",
+      "content": "content/more.html"
+    }
+  }
+]
