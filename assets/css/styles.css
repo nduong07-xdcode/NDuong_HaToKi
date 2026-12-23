@@ -982,11 +982,6 @@ main {
 .skill-item progress::-moz-progress-bar {
   background: var(--accent);
 }
-.skill-footer {
-  margin-top: 24px !important;
-  color: var(--muted);
-  font-size: 12px;
-}
 .contact-layout {
   display: grid;
   grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.2fr);
