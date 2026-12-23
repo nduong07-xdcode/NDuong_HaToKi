@@ -20,3 +20,9 @@ Admin có thể sửa tên hiển thị, phần giới thiệu, tên, nhóm, mô
 Chạy máy chủ Node bằng lệnh khởi động ở trên. Khi triển khai qua HTTPS, đặt `PUBLIC_ORIGIN` theo địa chỉ công khai chính xác, `HOST=0.0.0.0`, `PORT` theo cấu hình dịch vụ và `ADMIN_PASSWORD` qua biến môi trường. Có thể đặt `ADMIN_USER` để đổi tên đăng nhập. Trỏ `DATA_DIR` đến thư mục lưu trữ bền vững có quyền ghi để giữ dữ liệu qua lần triển khai lại. Chạy một tiến trình máy chủ cho thư mục dữ liệu này. Sau khi máy chủ khởi động lại, admin cần đăng nhập lại.
 
 GitHub lưu mã nguồn. Giao diện công khai có thể mở trực tiếp qua `index.html`. Chức năng đăng nhập và lưu chỉnh sửa cần máy chủ Node.js.
+
+### Render
+
+Trong project `Nduong-Hatoki`, Web Service dùng runtime Node và nhánh `main`. Build Command là `node --check server.mjs` và Start Command là `node server.mjs`. Render cung cấp `PORT` và `RENDER_EXTERNAL_URL`. Với tên miền riêng, đặt thêm `PUBLIC_ORIGIN` bằng địa chỉ HTTPS của tên miền đó.
+
+Khi dùng ổ đĩa Render, gắn ổ đĩa vào `/var/data` và đặt `DATA_DIR=/var/data`. Đặt `ADMIN_PASSWORD` trong Environment Variables của dịch vụ. Render Free không hỗ trợ gắn ổ đĩa. Dữ liệu ghi vào filesystem mặc định của gói Free có thể mất sau khi dịch vụ khởi động lại.
