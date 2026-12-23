@@ -81,30 +81,50 @@ async function readJSON(req) {
   }
 }
 
-function cleanText(value, limit) {
-  if (typeof value !== 'string' || !value.trim() || value.length > limit) throw new Error();
-  return value.trim();
+class PortfolioValidationError extends Error {
+  constructor(message, field) {
+    super(message);
+    this.field = field;
+  }
 }
 
-function cleanLink(value, optional) {
-  if (optional && value === '') return '';
-  const url = new URL(cleanText(value, 500));
-  if (!['https:', 'http:'].includes(url.protocol) || url.username || url.password) throw new Error();
-  return url.href;
+function cleanText(value, limit, field, label) {
+  const text = typeof value === 'string' ? value.trim() : '';
+  if (!text || text.length > limit) {
+    throw new PortfolioValidationError(label + ' cần từ 1 đến ' + limit + ' ký tự.', field);
+  }
+  return text;
+}
+
+function cleanLink(value, optional, field, label) {
+  const text = typeof value === 'string' ? value.trim() : null;
+  if (optional && text === '') return '';
+  if (text && text.length <= 500 && !/[\\\r\n\t]/.test(text)) {
+    const address = /^[^\s/:?#]+\.[^\s/:?#]+(?::\d+)?(?:[/?#]|$)/.test(text) ? 'https://' + text : text;
+    const url = /^https?:\/\//i.test(address) ? URL.parse(address) : null;
+    if (url && !url.username && !url.password && url.href.length <= 500) return url.href;
+  }
+  throw new PortfolioValidationError(label + ' cần một địa chỉ web hợp lệ, ví dụ https://example.com.', field);
 }
 
 function cleanPortfolio(form) {
-  if (!Array.isArray(form?.projects) || form.projects.length !== 4) throw new Error();
+  if (!Array.isArray(form?.projects) || form.projects.length !== 4) {
+    throw new PortfolioValidationError('Hồ sơ cần có đủ 4 dự án.');
+  }
   return {
-    name: cleanText(form.name, 80),
-    bio: cleanText(form.bio, 1200),
-    projects: form.projects.map((project) => ({
-      title: cleanText(project.title, 100),
-      category: cleanText(project.category, 50),
-      description: cleanText(project.description, 600),
-      repo: cleanLink(project.repo, false),
-      demo: cleanLink(project.demo, true),
-    })),
+    name: cleanText(form.name, 80, 'name', 'Tên hiển thị'),
+    bio: cleanText(form.bio, 1200, 'bio', 'Giới thiệu'),
+    projects: form.projects.map((project, index) => {
+      const prefix = index + '-';
+      const label = 'Dự án ' + (index + 1) + ' — ';
+      return {
+        title: cleanText(project?.title, 100, prefix + 'title', label + 'Tên dự án'),
+        category: cleanText(project?.category, 50, prefix + 'category', label + 'Nhóm'),
+        description: cleanText(project?.description, 600, prefix + 'description', label + 'Mô tả'),
+        repo: cleanLink(project?.repo, false, prefix + 'repo', label + 'URL mã nguồn'),
+        demo: cleanLink(project?.demo, true, prefix + 'demo', label + 'URL bản chạy thử'),
+      };
+    }),
   };
 }
 
@@ -203,10 +223,16 @@ async function handle(req, res) {
       let portfolio;
       try {
         portfolio = cleanPortfolio(form);
-      } catch {
-        return reply(res, 400, { error: 'Kiểm tra các trường bắt buộc và URL http hoặc https.' });
+      } catch (error) {
+        if (!(error instanceof PortfolioValidationError)) throw error;
+        return reply(res, 400, { error: error.message, field: error.field });
       }
-      await savePortfolio(portfolio);
+      try {
+        await savePortfolio(portfolio);
+      } catch (error) {
+        console.error(error);
+        return reply(res, 503, { error: 'Chưa thể lưu vào kho dữ liệu. Nội dung đang nhập vẫn còn. Vui lòng thử lại.' });
+      }
       return reply(res, 200, portfolio);
     }
     return reply(res, 404, { error: 'Không tìm thấy yêu cầu.' });
