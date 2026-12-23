@@ -41,7 +41,6 @@
     const popupDetail = sectionDialog.querySelector('.popup-detail');
     const widgets = createContentWidgets({
       popupDetail,
-      photoDialog: document.querySelector('.gallery-lightbox'),
       reducedMotion,
       profile: site.profile,
     });

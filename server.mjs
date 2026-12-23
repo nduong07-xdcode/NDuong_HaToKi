@@ -3,16 +3,21 @@ import { randomBytes, randomUUID, createHash, timingSafeEqual } from 'node:crypt
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { resolve, extname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { parseEnv } from 'node:util';
 
 const root = fileURLToPath(new URL('.', import.meta.url));
-const envFile = resolve(root, '.env');
+const privateFile = resolve(root, '.private');
 if (process.argv[2] === '--setup') {
-  if (existsSync(envFile)) {
-    console.log('Đã có .env. Mở tệp này để xem hoặc đổi cấu hình admin.');
+  if (existsSync(privateFile)) {
+    console.log('Đã có .private. Mở tệp này để xem mật khẩu admin.');
   } else {
-    const password = randomBytes(24).toString('base64url');
-    writeFileSync(envFile, 'ADMIN_USER=admin\nADMIN_PASSWORD=' + password + '\n', { flag: 'wx', mode: 0o600 });
-    console.log('Đã tạo mật khẩu cho tài khoản admin trong .env.');
+    const previousFile = resolve(root, '.env');
+    const configured = existsSync(previousFile)
+      ? parseEnv(readFileSync(previousFile, 'utf8')).ADMIN_PASSWORD
+      : undefined;
+    const password = configured?.length >= 16 ? configured : randomBytes(24).toString('base64url');
+    writeFileSync(privateFile, 'ADMIN_PASSWORD=' + JSON.stringify(password) + '\n', { flag: 'wx', mode: 0o600 });
+    console.log('Đã lưu mật khẩu cho tài khoản admin trong .private.');
   }
   process.exit();
 }
@@ -21,8 +26,12 @@ const renderUrl = process.env.RENDER_EXTERNAL_URL;
 const host = process.env.HOST || (renderUrl ? '0.0.0.0' : '127.0.0.1');
 const port = Number(process.env.PORT || 8080);
 const origin = new URL(process.env.PUBLIC_ORIGIN || renderUrl || 'http://127.0.0.1:' + port).origin;
-const username = process.env.ADMIN_USER || 'admin';
-const password = process.env.ADMIN_PASSWORD || '';
+const username = 'admin';
+const mountedPrivateFile = '/etc/secrets/.private';
+const credentialFile = renderUrl && existsSync(mountedPrivateFile) ? mountedPrivateFile : privateFile;
+const password = existsSync(credentialFile)
+  ? parseEnv(readFileSync(credentialFile, 'utf8')).ADMIN_PASSWORD || ''
+  : '';
 if (password && password.length < 16) throw new Error('ADMIN_PASSWORD phải có ít nhất 16 ký tự.');
 const secure = origin.startsWith('https:') ? '; Secure' : '';
 const dataDir = resolve(process.env.DATA_DIR || resolve(root, '.data'));

@@ -1,38 +1,5 @@
 (function (app) {
-  function createContentWidgets({ popupDetail, photoDialog, reducedMotion, profile }) {
-    let galleryPhotos = [];
-    let visiblePhotos = [];
-    let currentPhoto = 0;
-
-    function showGalleryPhoto(index) {
-      currentPhoto = index;
-      const { title, src } = galleryPhotos[index];
-      photoDialog.querySelector('.lightbox-image').src = src;
-      photoDialog.querySelector('.lightbox-image').alt = title;
-      photoDialog.querySelector('.lightbox-title').textContent = title;
-      photoDialog.querySelector('.lightbox-count').textContent =
-        `${String(visiblePhotos.indexOf(index) + 1).padStart(2, '0')} / ${String(visiblePhotos.length).padStart(2, '0')}`;
-      if (!photoDialog.open) photoDialog.showModal();
-    }
-    function stepGallery(step) {
-      const position = visiblePhotos.indexOf(currentPhoto);
-      showGalleryPhoto(
-        visiblePhotos[(position + step + visiblePhotos.length) % visiblePhotos.length]
-      );
-    }
-    photoDialog.addEventListener('click', (event) => {
-      if (event.target.closest('[data-photo-close]') || event.target === photoDialog)
-        photoDialog.close();
-      const control = event.target.closest('[data-photo-step]');
-      if (control) stepGallery(Number(control.dataset.photoStep));
-    });
-    photoDialog.addEventListener('keydown', (event) => {
-      if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
-        event.preventDefault();
-        stepGallery(event.key === 'ArrowLeft' ? -1 : 1);
-      }
-    });
-
+  function createContentWidgets({ popupDetail, reducedMotion, profile }) {
     function projectMetrics(track) {
       const card = track.querySelector('.project-card');
       const step =
@@ -71,12 +38,6 @@
 
     function initializeSectionContent() {
       if (popupDetail.querySelector('[data-profile-stat]')) updateProfileStats();
-      galleryPhotos = [...popupDetail.querySelectorAll('[data-photo]')].map((tile, index) => {
-        tile.dataset.photo = index;
-        const image = tile.querySelector('img');
-        return { title: image.alt, src: image.getAttribute('src') };
-      });
-      visiblePhotos = galleryPhotos.map((_, index) => index);
       const track = popupDetail.querySelector('.project-track');
       if (track) {
         track.addEventListener('scroll', () => updateProjectCounter(track), { passive: true });
@@ -91,20 +52,6 @@
     popupDetail.addEventListener('click', (event) => {
       const projectControl = event.target.closest('[data-project-step]');
       if (projectControl) moveProjects(Number(projectControl.dataset.projectStep));
-      const filter = event.target.closest('[data-gallery-filter]');
-      if (filter) {
-        const category = filter.dataset.galleryFilter;
-        popupDetail
-          .querySelectorAll('[data-gallery-filter]')
-          .forEach((button) => button.setAttribute('aria-pressed', String(button === filter)));
-        visiblePhotos = [];
-        popupDetail.querySelectorAll('[data-photo]').forEach((tile) => {
-          tile.hidden = category !== 'all' && tile.dataset.category !== category;
-          if (!tile.hidden) visiblePhotos.push(Number(tile.dataset.photo));
-        });
-      }
-      const photo = event.target.closest('[data-photo]');
-      if (photo) showGalleryPhoto(Number(photo.dataset.photo));
     });
     popupDetail.addEventListener('submit', (event) => {
       if (!event.target.matches('.contact-form')) return;

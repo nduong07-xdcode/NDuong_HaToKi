@@ -39,19 +39,6 @@
     }
   },
   {
-    "id": "gallery",
-    "label": "Gallery",
-    "title": "Through my lens",
-    "image": "assets/images/natural-gallery.jpg",
-    "imagePosition": "center",
-    "maskOpacity": 0.18,
-    "description": "Moments worth keeping",
-    "action": {
-      "type": "popup",
-      "content": "content/gallery.html"
-    }
-  },
-  {
     "id": "projects",
     "label": "Projects",
     "title": "Dự án cá nhân",
