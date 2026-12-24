@@ -50,18 +50,5 @@
       "type": "popup",
       "content": "content/projects.html"
     }
-  },
-  {
-    "id": "more",
-    "label": "More",
-    "title": "Beyond the code",
-    "image": "assets/images/natural-more.jpg",
-    "imagePosition": "center",
-    "maskOpacity": 0.26,
-    "description": "More to discover",
-    "action": {
-      "type": "popup",
-      "content": "content/more.html"
-    }
   }
 ]
